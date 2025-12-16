@@ -1,9 +1,7 @@
 #!/bin/bash
-#
-# 
-#
+
 echo "Pilih titit yang ingin di install"
-echo "	1) Windows 2019(Default)"
+echo "	1) Windows 2019 (Default)"
 echo "	2) Windows 10 Super Lite SF"
 echo "	3) Windows 10 Super Lite MF"
 echo "	4) Windows 10 Super Lite CF"
@@ -12,19 +10,19 @@ echo "	5) Pakai link gz mu sendiri"
 read -p "Pilih [1]: " PILIHOS
 
 case "$PILIHOS" in
-	1|"") PILIHOS="https://sourceforge.net/projects/nixpoin/files/windows2019DO.gz";;
-	2) PILIHOS="https://master.dl.sourceforge.net/project/manyod/wedus10lite.gz?viasf=1";;
-	3) PILIHOS="https://download1582.mediafire.com/lemxvneeredgyBT5P6YtAU5Dq-mikaH29djd8VnlyMcV1iM_vHJzYCiTc8V3PQkUslqgQSG0ftRJ0X2w3t1D7T4a-616-phGqQ2xKCn8894r0fdV9jKMhVYKH8N1dXMvtsZdK6e4t9F4Hg66wCzpXvuD_jcRu9_-i65_Kbr-HeW8Bw/gcxlheshfpbyigg/wedus10lite.gz";;
-	4) PILIHOS="https://umbel.my.id/wedus10lite.gz";;
- 	5) read -p "Masukkan Link GZ mu : " PILIHOS;;
-	*) echo "pilihan salah"; exit;;
+    1|"") PILIHOS="https://sourceforge.net/projects/nixpoin/files/windows2019DO.gz";;
+    2) PILIHOS="https://master.dl.sourceforge.net/project/manyod/wedus10lite.gz?viasf=1";;
+    3) PILIHOS="https://download1582.mediafire.com/lemxvneeredgyBT5P6YtAU5Dq-mikaH29djd8VnlyMcV1iM_vHJzYCiTc8V3PQkUslqgQSG0ftRJ0X2w3t1D7T4a-616-phGqQ2xKCn8894r0fdV9jKMhVYKH8N1dXMvtsZdK6e4t9F4Hg66wCzpXvuD_jcRu9_-i65_Kbr-HeW8Bw/gcxlheshfpbyigg/wedus10lite.gz";;
+    4) PILIHOS="https://umbel.my.id/wedus10lite.gz";;
+    5) read -p "Masukkan Link GZ mu : " PILIHOS;;
+    *) echo "pilihan salah"; exit;;
 esac
+
 echo "Password yang saya buat sudah masuk wordlist bruteforce, silahkan masukkan password yang lebih aman!"
 read -p "Masukkan titit untuk akun Administrator (minimal 12 karakter): " PASSADMIN
 
 IP4=$(curl -4 -s icanhazip.com)
 GW=$(ip route | awk '/default/ { print $3 }')
-
 
 cat >/tmp/net.bat<<EOF
 @ECHO OFF
@@ -36,7 +34,6 @@ del /f /q "%temp%\Admin.vbs"
 exit /b 2)
 net user Administrator $PASSADMIN
 
-
 for /f "tokens=3*" %%i in ('netsh interface show interface ^|findstr /I /R "Local.* Ethernet Ins*"') do (set InterfaceName=%%j)
 netsh -c interface ip set address name="Ethernet Instance 0" source=static address=$IP4 mask=255.255.240.0 gateway=$GW
 netsh -c interface ip add dnsservers name="Ethernet Instance 0" address=8.8.8.8 index=1 validate=no
@@ -46,7 +43,6 @@ cd /d "%ProgramData%/Microsoft/Windows/Start Menu/Programs/Startup"
 del /f /q net.bat
 exit
 EOF
-
 
 cat >/tmp/dpart.bat<<EOF
 @ECHO OFF
@@ -88,19 +84,24 @@ echo JENDELA INI JANGAN DITUTUP
 exit
 EOF
 
-# --- Bagian download dengan aria2c (lebih cepat) ---
-TMP_GZ="/tmp/os_image_$(date +%s).gz"
-aria2c -x16 -s16 -k1M -o "$TMP_GZ" "$PILIHOS"  # 16 koneksi per file
+sudo apt-get update
+sudo apt-get install aria2 ntfs-3g -y
 
-gunzip -c "$TMP_GZ" | dd of=/dev/vda bs=3M status=progress
-rm -f "$TMP_GZ"
+# ===== GANTI WGET >> ARIA2C =====
+aria2c -x 16 -s 16 -o os.gz "$PILIHOS"
+gunzip os.gz
+sudo dd if=os of=/dev/vda bs=3M status=progress
 
-mount.ntfs-3g /dev/vda2 /mnt
-cd "/mnt/ProgramData/Microsoft/Windows/Start Menu/Programs/"
-cd Start* || cd start*; \
-cp -f /tmp/net.bat net.bat
-cp -f /tmp/dpart.bat dpart.bat
+sudo mkdir -p /mnt
+sudo ntfs-3g /dev/vda2 /mnt
+
+cd "/mnt/ProgramData/Microsoft/Windows/Start Menu/Programs/" || cd "/mnt/ProgramData/Microsoft/Windows/Start Menu/Programs/"
+cd Start* || cd start*
+sudo cp -f /tmp/net.bat net.bat
+sudo cp -f /tmp/dpart.bat dpart.bat
+
+cd /
+sudo umount /mnt
 
 echo 'Your server will turning off in 3 second'
 sleep 3
-poweroff
